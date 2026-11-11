@@ -752,6 +752,9 @@ dialog .submitBtn {
     header.hamburger-menu-open .hamburger-menu::after {
         transform: rotate(315deg);
     }
+    dialog .submitBtn {
+        font-size: 1rem;
+    }
     .booking-confirmation {
         margin-top: 2.5rem;
     }
