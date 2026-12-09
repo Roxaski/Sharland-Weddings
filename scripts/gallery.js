@@ -180,6 +180,9 @@ nextBtn.addEventListener('click', () => {
     preloadAdjacentImgs();
 });
 
+// stores the image bounce back timeout when a user uses the buttons or swipes on first or last image
+let imgBounceBack;
+
 // lightbox click event listeners for keyboard
 window.addEventListener('keydown', (e) => {
     if(e.key === 'Escape' && lightboxImg.classList.contains('active')) {
@@ -193,6 +196,14 @@ window.addEventListener('keydown', (e) => {
 
     if(e.key === 'ArrowLeft' && lightboxImg.classList.contains('active')) {
         if(currentImg === 0) {
+            // adds a bounce back on the first image 
+            clearTimeout(imgBounceBack);
+
+            lightboxImg.style.transform = `translateX(15px)`;
+
+            imgBounceBack = setTimeout(() => {
+                lightboxImg.style.transform = '';
+            }, 300);
             return;
         };
 
@@ -204,6 +215,14 @@ window.addEventListener('keydown', (e) => {
     } 
     else if (e.key === 'ArrowRight' && lightboxImg.classList.contains('active')) {
         if(currentImg === galleryImgArray.length - 1) {
+            // adds a bounce back on the last image
+            clearTimeout(imgBounceBack);
+
+            lightboxImg.style.transform = `translateX(-15px)`;
+
+            imgBounceBack = setTimeout(() => {
+                lightboxImg.style.transform = '';
+            }, 300);
             return;
         };
 
@@ -335,6 +354,14 @@ lightboxImg.addEventListener('touchend', (e) => {
     if(screenTapEnd - screenTapStartX <= -100 && lightboxImg.classList.contains('active')) {
         
         if(currentImg === galleryImgArray.length - 1) {
+            // adds a bounce back on the last image
+            clearTimeout(imgBounceBack);
+
+            lightboxImg.style.transform = `translateX(-15px)`;
+
+            imgBounceBack = setTimeout(() => {
+                lightboxImg.style.transform = '';
+            }, 300);
             return;
         };
 
@@ -347,6 +374,14 @@ lightboxImg.addEventListener('touchend', (e) => {
     else if(screenTapEnd - screenTapStartX >= 100 && lightboxImg.classList.contains('active')) {
 
         if(currentImg === 0) {
+            // adds a bounce back on the first image
+            clearTimeout(imgBounceBack);
+
+            lightboxImg.style.transform = `translateX(15px)`;
+
+            imgBounceBack = setTimeout(() => {
+                lightboxImg.style.transform = '';
+            }, 300);
             return;
         };
 
