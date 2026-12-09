@@ -713,6 +713,7 @@ nav.hamburger-menu-open .hamburger-menu .bars::after {
 }
 @media (prefers-reduced-motion: reduce) {
     nav.active .links-wrapper,
+    nav.hamburger-menu-open .links-wrapper,
     .links-wrapper,
     .links-wrapper .links li .arrow,
     .bars::before,

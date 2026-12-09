@@ -601,6 +601,7 @@ footer .container .section.social .icons img {
     }
 }
 @media (prefers-reduced-motion: reduce) {
+    nav.active .links-wrapper,
     nav.hamburger-menu-open .links-wrapper,
     .links-wrapper,
     .links-wrapper .links li .arrow,
