@@ -7,14 +7,32 @@ const previousBtn = document.querySelector('.previous');
 const nextBtn = document.querySelector('.next');
 const sizes="(max-width: 1145px) calc(100vw - 1.5rem), 65vw";
 
-// stores the values of the zoom scaling
 let zoomAmount;
+let imgBounceBack;
 
 // checks if the device supports hover and sets the scale value accordingly
-if (window.matchMedia('(hover: hover)').matches) {
+if(window.matchMedia('(hover: hover)').matches) {
     zoomAmount = 1.25;
 } else {
     zoomAmount = 1.5;
+};
+
+/*
+    adds a bounce back animation to the first and last lightbox images, 
+    sets and clears a timeout along with returning early if reduced animation is active
+*/
+function imgBounce(bounceDistance) {
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    };
+
+    clearTimeout(imgBounceBack);
+
+    lightboxImg.style.transform = `translateX(${bounceDistance}px)`;
+
+    imgBounceBack = setTimeout(() => {
+        lightboxImg.style.transform = '';
+    }, 300);
 };
 
 // keeps track of which image was clicked
@@ -80,13 +98,13 @@ function lightboxBtns() {
 
 // preloads the adjacent photos within the lightbox
 function preloadAdjacentImgs() {
-    if (currentImg > 0) {
+    if(currentImg > 0) {
         preloadPreviousImg.sizes = sizes;
         preloadPreviousImg.srcset = galleryImgArray[currentImg - 1].srcset;
         preloadPreviousImg.src = galleryImgArray[currentImg - 1].src;
     };
 
-    if (currentImg < galleryImgArray.length - 1) {
+    if(currentImg < galleryImgArray.length - 1) {
         preloadNextImg.sizes = sizes;
         preloadNextImg.srcset = galleryImgArray[currentImg + 1].srcset;
         preloadNextImg.src = galleryImgArray[currentImg + 1].src;
@@ -114,7 +132,7 @@ function closeLightbox () {
     nextBtn.classList.remove('active');
 
     // checks if the user has a pointer device and if so then it adds focus onto the last image that it was on
-    if (window.matchMedia('(hover: hover)').matches) {
+    if(window.matchMedia('(hover: hover)').matches) {
         const img = galleryImgArray[currentImg];
         img.focus();
     };
@@ -180,9 +198,6 @@ nextBtn.addEventListener('click', () => {
     preloadAdjacentImgs();
 });
 
-// stores the image bounce back timeout when a user uses the buttons or swipes on first or last image
-let imgBounceBack;
-
 // lightbox click event listeners for keyboard
 window.addEventListener('keydown', (e) => {
     if(e.key === 'Escape' && lightboxImg.classList.contains('active')) {
@@ -196,14 +211,12 @@ window.addEventListener('keydown', (e) => {
 
     if(e.key === 'ArrowLeft' && lightboxImg.classList.contains('active')) {
         if(currentImg === 0) {
-            // adds a bounce back on the first image 
-            clearTimeout(imgBounceBack);
+            // checks if the key being held does not repeat and runs the function with the desired parameter value
+            if(!e.repeat) {
+                imgBounce(15);
+            };
 
-            lightboxImg.style.transform = `translateX(15px)`;
-
-            imgBounceBack = setTimeout(() => {
-                lightboxImg.style.transform = '';
-            }, 300);
+            // returns so that the current image stays within the range of images inside the gallery
             return;
         };
 
@@ -213,16 +226,14 @@ window.addEventListener('keydown', (e) => {
         lightboxBtns();
         preloadAdjacentImgs();
     } 
-    else if (e.key === 'ArrowRight' && lightboxImg.classList.contains('active')) {
+    else if(e.key === 'ArrowRight' && lightboxImg.classList.contains('active')) {
         if(currentImg === galleryImgArray.length - 1) {
-            // adds a bounce back on the last image
-            clearTimeout(imgBounceBack);
+            // checks if the key being held does not repeat and runs the function with the desired parameter value
+            if(!e.repeat) {
+                imgBounce(-15);
+            };
 
-            lightboxImg.style.transform = `translateX(-15px)`;
-
-            imgBounceBack = setTimeout(() => {
-                lightboxImg.style.transform = '';
-            }, 300);
+            // returns so that the current image stays within the range of images inside the gallery
             return;
         };
 
@@ -279,7 +290,7 @@ lightboxImg.addEventListener('touchmove', (e) => {
     currentPositionY = e.touches[0].clientY;
 
     // checks if an animation is scheduled
-    if (!animationScheduled) {
+    if(!animationScheduled) {
         animationFrameID = window.requestAnimationFrame(() => {
 
             /*
@@ -354,14 +365,12 @@ lightboxImg.addEventListener('touchend', (e) => {
     if(screenTapEnd - screenTapStartX <= -100 && lightboxImg.classList.contains('active')) {
         
         if(currentImg === galleryImgArray.length - 1) {
-            // adds a bounce back on the last image
-            clearTimeout(imgBounceBack);
+            // checks if the key being held does not repeat and runs the function with the desired parameter value
+            if(!e.repeat) {
+                imgBounce(-15);
+            };
 
-            lightboxImg.style.transform = `translateX(-15px)`;
-
-            imgBounceBack = setTimeout(() => {
-                lightboxImg.style.transform = '';
-            }, 300);
+            // returns so that the current image stays within the range of images inside the gallery
             return;
         };
 
@@ -374,14 +383,12 @@ lightboxImg.addEventListener('touchend', (e) => {
     else if(screenTapEnd - screenTapStartX >= 100 && lightboxImg.classList.contains('active')) {
 
         if(currentImg === 0) {
-            // adds a bounce back on the first image
-            clearTimeout(imgBounceBack);
+            // checks if the key being held does not repeat and runs the function with the desired parameter value
+            if(!e.repeat) {
+                imgBounce(15);
+            };
 
-            lightboxImg.style.transform = `translateX(15px)`;
-
-            imgBounceBack = setTimeout(() => {
-                lightboxImg.style.transform = '';
-            }, 300);
+            // returns so that the current image stays within the range of images inside the gallery
             return;
         };
 
