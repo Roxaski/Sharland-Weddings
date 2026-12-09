@@ -1,10 +1,21 @@
-const navElements = document.querySelectorAll('nav a');
+const header = document.querySelector('header');
 const gallery = document.querySelector('.gallery');
 const galleryImgs = document.querySelectorAll('.gallery img');
 const overlay = document.querySelector('.overlay');
 const lightboxImg = document.querySelector('.lightbox img');
 const previousBtn = document.querySelector('.previous');
 const nextBtn = document.querySelector('.next');
+const sizes="(max-width: 1145px) calc(100vw - 1.5rem), 65vw";
+
+// stores the values of the zoom scaling
+let zoomAmount;
+
+// checks if the device supports hover and sets the scale value accordingly
+if (window.matchMedia('(hover: hover)').matches) {
+    zoomAmount = 1.25;
+} else {
+    zoomAmount = 1.5;
+};
 
 // keeps track of which image was clicked
 let currentImg = 0;
@@ -25,15 +36,18 @@ function setLightboxImg() {
 };
 
 /*
-    displays the lightbox along with disabling the scroll while it's open,
-    along with disabling the respective buttons from the first and last lightbox image,
-    and setting the tab index to -1 in order to prevent the gallery images from being tabbed
+    displays the lightbox along with disabling the scroll while lightbox is open,
+    also disables the buttons on the first and last lightbox images, and disables focus on elements outside the lightbox
 */
 
 function openLightBox(e) {
     // checks if the target is an image within the gallery
     if(e.target.tagName === 'IMG') {
         document.body.classList.add('lightbox-no-scroll');
+
+        // disables everything inside the header and gallery while the lightbox is open
+        header.inert = true;
+        gallery.inert = true;
 
         // stores the value of the current image that was clicked on from the array
         currentImg = galleryImgArray.indexOf(e.target);
@@ -43,15 +57,6 @@ function openLightBox(e) {
         
         overlay.classList.add('active');
         lightboxImg.classList.add('active');
-
-        // loops through each element and sets the tab index accordingly
-        navElements.forEach(link => {
-            link.setAttribute('tabIndex', '-1');
-        });
-
-        galleryImgArray.forEach(img => {
-            img.setAttribute('tabIndex', '-1');
-        });
 
         // only displays the lightbox buttons once the lightbox img is loaded
         lightboxImg.onload = lightboxBtns;
@@ -75,8 +80,6 @@ function lightboxBtns() {
 
 // preloads the adjacent photos within the lightbox
 function preloadAdjacentImgs() {
-    const sizes="(max-width: 1145px) calc(100vw - 1.5rem), 65vw";
-
     if (currentImg > 0) {
         preloadPreviousImg.sizes = sizes;
         preloadPreviousImg.srcset = galleryImgArray[currentImg - 1].srcset;
@@ -95,6 +98,8 @@ let btnTimer;
 
 // closes the lightbox, also resets values and remove classes
 function closeLightbox () {
+    header.inert = false;
+    gallery.inert = false;
     document.body.classList.remove('lightbox-no-scroll');
     overlay.classList.remove('active');
     lightboxImg.classList.remove('zoom');
@@ -102,20 +107,11 @@ function closeLightbox () {
     imgPositionX = 0;
     imgPositionY = 0;
     lightboxImg.classList.remove('active');
-    lightboxImg.srcset = '';
-    lightboxImg.src = '';
-    lightboxImg.alt = '';
+    lightboxImg.removeAttribute('srcset');
+    lightboxImg.removeAttribute('src');
+    lightboxImg.removeAttribute('alt');
     previousBtn.classList.remove('active');
     nextBtn.classList.remove('active');
-
-    // loops through each element and sets the tab index accordingly
-    navElements.forEach(link => {
-        link.setAttribute('tabIndex', 0);
-    });
-
-    galleryImgArray.forEach(img => {
-        img.setAttribute('tabIndex', 0);
-    });
 
     // checks if the user has a pointer device and if so then it adds focus onto the last image that it was on
     if (window.matchMedia('(hover: hover)').matches) {
@@ -139,6 +135,11 @@ lightboxImg.addEventListener('dblclick', () => {
         previousBtn.classList.remove('active');
         nextBtn.classList.remove('active');
     } else {
+        // sets the transform to an empty string to clear it and resets the position back to 0
+        lightboxImg.style.transform = '';
+        imgPositionX = 0;
+        imgPositionY = 0;
+
         // else it only shows appropriate ones from the function that was called after a 300ms delay
         btnTimer = setTimeout(() => {
             lightboxBtns();
@@ -183,6 +184,7 @@ nextBtn.addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
     if(e.key === 'Escape' && lightboxImg.classList.contains('active')) {
         closeLightbox();
+        return;
     };
 
     if(lightboxImg.classList.contains('zoom')) {
@@ -268,11 +270,8 @@ lightboxImg.addEventListener('touchmove', (e) => {
             let imgMovementX = currentPositionX - screenTapStartX;
             let imgMovementY = currentPositionY - screenTapStartY;
 
-            /*
-                sets transform and scale onto the lightbox image by calculating the position of the image,
-                plus how much it's moved from it's position
-            */
-            lightboxImg.style.transform = `translate(${imgPositionX + imgMovementX}px, ${imgPositionY + imgMovementY}px) scale(1.5)`;
+            // moves the position of the image by checking it's last position, plus how much it's moved while also getting the scale value 
+            lightboxImg.style.transform = `translate(${imgPositionX + imgMovementX}px, ${imgPositionY + imgMovementY}px) scale(${zoomAmount})`;
             
             animationScheduled = false;
         });
@@ -311,15 +310,22 @@ lightboxImg.addEventListener('touchend', (e) => {
         screenTap = currentTapTime;
     };
 
-    // if the image isn't zoomed in then sets the transform to an empty string to remove scale(1.5), else it just returns early
-    if(!lightboxImg.classList.contains('zoom')) {
+    clearTimeout(btnTimer);
+
+    if(lightboxImg.classList.contains('zoom')) {
+        previousBtn.classList.remove('active');
+        nextBtn.classList.remove('active');
+        return;
+    } else {
+        // sets the transform to an empty string to clear it and resets the position back to 0
         lightboxImg.style.transform = '';
-        // resets the position of the image so that the next zoom starts centered
         imgPositionX = 0;
         imgPositionY = 0;
-    }
-    else {
-        return;
+
+        // else it only shows appropriate ones from the function that was called after a 300ms delay
+        btnTimer = setTimeout(() => {
+            lightboxBtns();
+        }, 300);
     };
 
     // the position of where the finger lifted off the screen
