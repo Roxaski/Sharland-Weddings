@@ -480,7 +480,8 @@ nav.hamburger-menu-open .hamburger-menu .bars::after {
     .links-wrapper,
     .links-wrapper .links li .arrow,
     .bars::before,
-    .bars::after {
+    .bars::after,
+    .lightbox > img {
         transition: none;
     }
 }
