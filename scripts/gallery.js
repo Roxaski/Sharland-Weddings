@@ -14,7 +14,7 @@ let imgBounceBack;
 if(window.matchMedia('(hover: hover)').matches) {
     zoomAmount = 1.25;
 } else {
-    zoomAmount = 1.75;
+    zoomAmount = 1.5;
 };
 
 /*
@@ -260,8 +260,8 @@ let imgPositionX = 0;
 let imgPositionY = 0;
 let currentPositionX;
 let currentPositionY;
-let imageClampX;
-let imageClampY;
+let imgClampX;
+let imgClampY;
 let positionCheckX;
 let positionCheckY;
 let imgMovementX;
@@ -272,14 +272,11 @@ lightboxImg.addEventListener('touchstart', (e) => {
     screenTapStartX = e.touches[0].clientX;
     screenTapStartY = e.touches[0].clientY;
 
-    // calculates the width of the image x the zoom amount - the image width to which it then gets divided by two
-    imageClampX = ((lightboxImg.offsetWidth * zoomAmount - lightboxImg.offsetWidth) / 2);
-    
-    // calculates the height of the image x the zoom amount - the image height to which it then gets divided by two
-    imageClampY = ((lightboxImg.offsetHeight * zoomAmount - lightboxImg.offsetHeight) / 2);
-
     // checks if the image is zoomed, and adds the drag class once at the start of touch
     if(lightboxImg.classList.contains('zoom')) {
+        // calculates the width / height of the image x the zoom amount - the image width to which it then gets divided by two
+        imgClampX = ((lightboxImg.offsetWidth * zoomAmount - lightboxImg.offsetWidth) / 2);
+        imgClampY = ((lightboxImg.offsetHeight * zoomAmount - lightboxImg.offsetHeight) / 2);
         lightboxImg.classList.add('drag');
     };
 
@@ -318,16 +315,16 @@ lightboxImg.addEventListener('touchmove', (e) => {
                 checks if the saved image position is greater or less than the image clamp,
                 and if so makes it equal to the value of the clamp on both the X and Y axis
             */
-            if(positionCheckX > imageClampX) {
-                positionCheckX = imageClampX;
-            } else if (positionCheckX < -imageClampX) {
-                positionCheckX = -imageClampX;
+            if(positionCheckX > imgClampX) {
+                positionCheckX = imgClampX;
+            } else if (positionCheckX < -imgClampX) {
+                positionCheckX = -imgClampX;
             };
 
-            if(positionCheckY > imageClampY) {
-                positionCheckY = imageClampY;
-            } else if (positionCheckY < -imageClampY) {
-                positionCheckY = -imageClampY;
+            if(positionCheckY > imgClampY) {
+                positionCheckY = imgClampY;
+            } else if (positionCheckY < -imgClampY) {
+                positionCheckY = -imgClampY;
             };
 
             // moves the position of the image on both axis and adjusts the zoom amount accordingly
@@ -357,16 +354,16 @@ lightboxImg.addEventListener('touchend', (e) => {
         checks if the saved image position is greater or less than the image clamp,
         and if so makes it equal to the value of the clamp on both the X and Y axis
     */
-    if(imgPositionX > imageClampX) {
-        imgPositionX = imageClampX;
-    } else if (imgPositionX < -imageClampX) {
-        imgPositionX = -imageClampX;
+    if(imgPositionX > imgClampX) {
+        imgPositionX = imgClampX;
+    } else if (imgPositionX < -imgClampX) {
+        imgPositionX = -imgClampX;
     };
 
-    if(imgPositionY > imageClampY) {
-        imgPositionY = imageClampY;
-    } else if (imgPositionY < -imageClampY) {
-        imgPositionY = -imageClampY;
+    if(imgPositionY > imgClampY) {
+        imgPositionY = imgClampY;
+    } else if (imgPositionY < -imgClampY) {
+        imgPositionY = -imgClampY;
     };
 
     // stores the value of the current time (milliseconds) in order to calculate the difference in between taps
