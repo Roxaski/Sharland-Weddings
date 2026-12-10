@@ -14,7 +14,7 @@ let imgBounceBack;
 if(window.matchMedia('(hover: hover)').matches) {
     zoomAmount = 1.25;
 } else {
-    zoomAmount = 1.5;
+    zoomAmount = 1.75;
 };
 
 /*
@@ -389,6 +389,8 @@ lightboxImg.addEventListener('touchend', (e) => {
     clearTimeout(btnTimer);
 
     if(lightboxImg.classList.contains('zoom')) {
+        // moves the position of the image on both axis and adjusts the zoom amount accordingly
+        lightboxImg.style.transform = `translate(${imgPositionX}px, ${imgPositionY}px) scale(${zoomAmount})`;
         previousBtn.classList.remove('active');
         nextBtn.classList.remove('active');
         return;
