@@ -139,6 +139,7 @@ function closeLightbox () {
 
     // clears the timeout when the lightbox is closed
     clearTimeout(btnTimer);
+    clearTimeout(imgBounceBack);
 };
 
 // listens for a double click on the lightbox image and toggles the zoom class accordingly
@@ -254,7 +255,7 @@ gallery.addEventListener('keydown', (e) => {
 
 let screenTapStartX;
 let screenTapStartY;
-let screenTap;
+let screenTap = 0;
 let screenTapEnd;
 let imgPositionX = 0;
 let imgPositionY = 0;
@@ -286,9 +287,6 @@ lightboxImg.addEventListener('touchstart', (e) => {
     */
 }, { passive: true });
 
-let animationScheduled = false;
-let animationFrameID;
-
 lightboxImg.addEventListener('touchmove', (e) => {
     if(!lightboxImg.classList.contains('zoom')) {
         return;
@@ -298,54 +296,36 @@ lightboxImg.addEventListener('touchmove', (e) => {
     currentPositionX = e.touches[0].clientX;
     currentPositionY = e.touches[0].clientY;
 
-    // checks if an animation is scheduled
-    if(!animationScheduled) {
-        animationFrameID = window.requestAnimationFrame(() => {
+    // calculates and stores the value of x and y's current position, minus where the screen was initially tapped
+    imgMovementX = currentPositionX - screenTapStartX;
+    imgMovementY = currentPositionY - screenTapStartY;
 
-            // calculates and stores the value of x and y's current position, minus where the screen was initially tapped
-            imgMovementX = currentPositionX - screenTapStartX;
-            imgMovementY = currentPositionY - screenTapStartY;
+    // stores the value of the last image position plus how much it's moved on the X-Axis
+    positionCheckX = imgPositionX + imgMovementX;
+    // stores the value of the last image position plus how much it's moved on the Y-Axis
+    positionCheckY = imgPositionY + imgMovementY;
 
-            // stores the value of the last image position plus how much it's moved on the X-Axis
-            positionCheckX = imgPositionX + imgMovementX;
-            // stores the value of the last image position plus how much it's moved on the Y-Axis
-            positionCheckY = imgPositionY + imgMovementY;
-
-            /*
-                checks if the saved image position is greater or less than the image clamp,
-                and if so makes it equal to the value of the clamp on both the X and Y axis
-            */
-            if(positionCheckX > imgClampX) {
-                positionCheckX = imgClampX;
-            } else if (positionCheckX < -imgClampX) {
-                positionCheckX = -imgClampX;
-            };
-
-            if(positionCheckY > imgClampY) {
-                positionCheckY = imgClampY;
-            } else if (positionCheckY < -imgClampY) {
-                positionCheckY = -imgClampY;
-            };
-
-            // moves the position of the image on both axis and adjusts the zoom amount accordingly
-            lightboxImg.style.transform = `translate(${positionCheckX}px, ${positionCheckY}px) scale(${zoomAmount})`;
-            
-            animationScheduled = false;
-        });
-        animationScheduled = true;
+    /*
+        checks if the saved image position is greater or less than the image clamp,
+        and if so makes it equal to the value of the clamp on both the X and Y axis
+    */
+    if(positionCheckX > imgClampX) {
+        positionCheckX = imgClampX;
+    } else if (positionCheckX < -imgClampX) {
+        positionCheckX = -imgClampX;
     };
+
+    if(positionCheckY > imgClampY) {
+        positionCheckY = imgClampY;
+    } else if (positionCheckY < -imgClampY) {
+        positionCheckY = -imgClampY;
+    };
+
+    // moves the position of the image on both axis and adjusts the zoom amount accordingly
+    lightboxImg.style.transform = `translate(${positionCheckX}px, ${positionCheckY}px) scale(${zoomAmount})`;
 }, { passive: true });
 
 lightboxImg.addEventListener('touchend', (e) => {
-    // cancels the requested animation frame on touchend
-    cancelAnimationFrame(animationFrameID);
-
-    // sets the schedule animation back to false
-    animationScheduled = false;
-
-    // removes the drag class to allow the image to transition while it's zoomed
-    lightboxImg.classList.remove('drag');
-
     // calculates and stores the value of how far the image travelled from the position of 0 on the x and y axis
     imgPositionX = imgPositionX + (e.changedTouches[0].clientX - screenTapStartX);
     imgPositionY = imgPositionY + (e.changedTouches[0].clientY - screenTapStartY);
@@ -388,12 +368,14 @@ lightboxImg.addEventListener('touchend', (e) => {
     if(lightboxImg.classList.contains('zoom')) {
         // moves the position of the image on both axis and adjusts the zoom amount accordingly
         lightboxImg.style.transform = `translate(${imgPositionX}px, ${imgPositionY}px) scale(${zoomAmount})`;
+        lightboxImg.classList.remove('drag');
         previousBtn.classList.remove('active');
         nextBtn.classList.remove('active');
         return;
     } else {
         // sets the transform to an empty string to clear it and resets the position back to 0
         lightboxImg.style.transform = '';
+        lightboxImg.classList.remove('drag');
         imgPositionX = 0;
         imgPositionY = 0;
 
@@ -403,43 +385,32 @@ lightboxImg.addEventListener('touchend', (e) => {
         }, 300);
     };
 
-    // the position of where the finger lifted off the screen
-    screenTapEnd = e.changedTouches[0].clientX;
+    // if the image does not contain zoom class, then it'll run the code to swipe through images
+    if(!lightboxImg.classList.contains('zoom')) {
+        // the position of where the finger lifted off the screen
+        screenTapEnd = e.changedTouches[0].clientX;
 
-    // checks if the swipe moved at least 100px to the left
-    if(screenTapEnd - screenTapStartX <= -100 && lightboxImg.classList.contains('active')) {
-        
-        if(currentImg === galleryImgArray.length - 1) {
-            // checks if the key being held does not repeat and runs the function with the desired parameter value
-            if(!e.repeat) {
-                imgBounce(-15);
+        // checks if the swipe moved at least 100px to the left
+        if(screenTapEnd - screenTapStartX <= -100) {
+            if(currentImg === galleryImgArray.length - 1) {
+                return;
             };
 
-            // returns so that the current image stays within the range of images inside the gallery
-            return;
-        };
+            currentImg++;
 
-        currentImg++;
-
-        setLightboxImg();
-        preloadAdjacentImgs();
-    }
-    // checks if the swipe moved at least 100px to the right
-    else if(screenTapEnd - screenTapStartX >= 100 && lightboxImg.classList.contains('active')) {
-
-        if(currentImg === 0) {
-            // checks if the key being held does not repeat and runs the function with the desired parameter value
-            if(!e.repeat) {
-                imgBounce(15);
+            setLightboxImg();
+            preloadAdjacentImgs();
+        }
+        // checks if the swipe moved at least 100px to the right
+        else if(screenTapEnd - screenTapStartX >= 100) {
+            if(currentImg === 0) {
+                return;
             };
 
-            // returns so that the current image stays within the range of images inside the gallery
-            return;
+            currentImg--;
+
+            setLightboxImg();
+            preloadAdjacentImgs();
         };
-
-        currentImg--;
-
-        setLightboxImg();
-        preloadAdjacentImgs();
     };
 });
