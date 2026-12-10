@@ -260,11 +260,23 @@ let imgPositionX = 0;
 let imgPositionY = 0;
 let currentPositionX;
 let currentPositionY;
+let imageClampX;
+let imageClampY;
+let positionCheckX;
+let positionCheckY;
+let imgMovementX;
+let imgMovementY;
 
 lightboxImg.addEventListener('touchstart', (e) => {
     // the position of the initial tap on the screen for both x and y axis
     screenTapStartX = e.touches[0].clientX;
     screenTapStartY = e.touches[0].clientY;
+
+    // calculates the width of the image x the zoom amount - the image width to which it then gets divided by two
+    imageClampX = ((lightboxImg.offsetWidth * zoomAmount - lightboxImg.offsetWidth) / 2);
+    
+    // calculates the height of the image x the zoom amount - the image height to which it then gets divided by two
+    imageClampY = ((lightboxImg.offsetHeight * zoomAmount - lightboxImg.offsetHeight) / 2);
 
     // checks if the image is zoomed, and adds the drag class once at the start of touch
     if(lightboxImg.classList.contains('zoom')) {
@@ -293,15 +305,33 @@ lightboxImg.addEventListener('touchmove', (e) => {
     if(!animationScheduled) {
         animationFrameID = window.requestAnimationFrame(() => {
 
-            /*
-                stores the value of how much the image moved, by calculating the current position of x and y,
-                minus where the screen was initially tapped
-            */ 
-            let imgMovementX = currentPositionX - screenTapStartX;
-            let imgMovementY = currentPositionY - screenTapStartY;
+            // calculates and stores the value of x and y's current position, minus where the screen was initially tapped
+            imgMovementX = currentPositionX - screenTapStartX;
+            imgMovementY = currentPositionY - screenTapStartY;
 
-            // moves the position of the image by checking it's last position, plus how much it's moved while also getting the scale value 
-            lightboxImg.style.transform = `translate(${imgPositionX + imgMovementX}px, ${imgPositionY + imgMovementY}px) scale(${zoomAmount})`;
+            // stores the value of the last image position plus how much it's moved on the X-Axis
+            positionCheckX = imgPositionX + imgMovementX;
+            // stores the value of the last image position plus how much it's moved on the Y-Axis
+            positionCheckY = imgPositionY + imgMovementY;
+
+            /*
+                checks if the saved image position is greater or less than the image clamp,
+                and if so makes it equal to the value of the clamp on both the X and Y axis
+            */
+            if(positionCheckX > imageClampX) {
+                positionCheckX = imageClampX;
+            } else if (positionCheckX < -imageClampX) {
+                positionCheckX = -imageClampX;
+            };
+
+            if(positionCheckY > imageClampY) {
+                positionCheckY = imageClampY;
+            } else if (positionCheckY < -imageClampY) {
+                positionCheckY = -imageClampY;
+            };
+
+            // moves the position of the image on both axis and adjusts the zoom amount accordingly
+            lightboxImg.style.transform = `translate(${positionCheckX}px, ${positionCheckY}px) scale(${zoomAmount})`;
             
             animationScheduled = false;
         });
@@ -322,6 +352,22 @@ lightboxImg.addEventListener('touchend', (e) => {
     // calculates and stores the value of how far the image travelled from the position of 0 on the x and y axis
     imgPositionX = imgPositionX + (e.changedTouches[0].clientX - screenTapStartX);
     imgPositionY = imgPositionY + (e.changedTouches[0].clientY - screenTapStartY);
+
+    /*
+        checks if the saved image position is greater or less than the image clamp,
+        and if so makes it equal to the value of the clamp on both the X and Y axis
+    */
+    if(imgPositionX > imageClampX) {
+        imgPositionX = imageClampX;
+    } else if (imgPositionX < -imageClampX) {
+        imgPositionX = -imageClampX;
+    };
+
+    if(imgPositionY > imageClampY) {
+        imgPositionY = imageClampY;
+    } else if (imgPositionY < -imageClampY) {
+        imgPositionY = -imageClampY;
+    };
 
     // stores the value of the current time (milliseconds) in order to calculate the difference in between taps
     let currentTapTime = performance.now();
