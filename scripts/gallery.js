@@ -6,21 +6,9 @@ const lightboxImg = document.querySelector('.lightbox img');
 const previousBtn = document.querySelector('.previous');
 const nextBtn = document.querySelector('.next');
 const sizes="(max-width: 1145px) calc(100vw - 1.5rem), 65vw";
-
-let zoomAmount;
 let imgBounceBack;
 
-// checks if the device supports hover and sets the scale value accordingly
-if(window.matchMedia('(hover: hover)').matches) {
-    zoomAmount = 1.25;
-} else {
-    zoomAmount = 1.5;
-};
-
-/*
-    adds a bounce back animation to the first and last lightbox images, 
-    sets and clears a timeout along with returning early if reduced animation is active
-*/
+// adds a bounce back animation to the first and last images in the lightbox
 function imgBounce(bounceDistance) {
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         return;
@@ -111,19 +99,13 @@ function preloadAdjacentImgs() {
     };
 };
 
-// stores the button timeout when zooming out of a lightbox image to display buttons again
-let btnTimer;
-
 // closes the lightbox, also resets values and remove classes
 function closeLightbox () {
     header.inert = false;
     gallery.inert = false;
     document.body.classList.remove('lightbox-no-scroll');
     overlay.classList.remove('active');
-    lightboxImg.classList.remove('zoom');
     lightboxImg.style.transform = '';
-    imgPositionX = 0;
-    imgPositionY = 0;
     lightboxImg.classList.remove('active');
     lightboxImg.removeAttribute('srcset');
     lightboxImg.removeAttribute('src');
@@ -138,33 +120,8 @@ function closeLightbox () {
     };
 
     // clears the timeout when the lightbox is closed
-    clearTimeout(btnTimer);
     clearTimeout(imgBounceBack);
 };
-
-// listens for a double click on the lightbox image and toggles the zoom class accordingly
-lightboxImg.addEventListener('dblclick', () => {
-    lightboxImg.classList.toggle('zoom');
-
-    // clears the timer before starting a new one
-    clearTimeout(btnTimer);
-
-    // checks if the image contains the zoom class and removes the buttons accordingly
-    if(lightboxImg.classList.contains('zoom')) {
-        previousBtn.classList.remove('active');
-        nextBtn.classList.remove('active');
-    } else {
-        // sets the transform to an empty string to clear it and resets the position back to 0
-        lightboxImg.style.transform = '';
-        imgPositionX = 0;
-        imgPositionY = 0;
-
-        // else it only shows appropriate ones from the function that was called after a 300ms delay
-        btnTimer = setTimeout(() => {
-            lightboxBtns();
-        }, 300);
-    };
-});
 
 // lightbox click event listeners for mouse
 gallery.addEventListener('click', (e) => {
@@ -176,10 +133,6 @@ overlay.addEventListener('click', () => {
 });
 
 previousBtn.addEventListener('click', () => {
-    if(lightboxImg.classList.contains('zoom')) {
-        return;
-    };
-
     currentImg--;
 
     setLightboxImg();
@@ -188,10 +141,6 @@ previousBtn.addEventListener('click', () => {
 });
 
 nextBtn.addEventListener('click', () => {
-    if(lightboxImg.classList.contains('zoom')) {
-        return;
-    };
-
     currentImg++;
 
     setLightboxImg();
@@ -203,10 +152,6 @@ nextBtn.addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
     if(e.key === 'Escape' && lightboxImg.classList.contains('active')) {
         closeLightbox();
-        return;
-    };
-
-    if(lightboxImg.classList.contains('zoom')) {
         return;
     };
 
@@ -254,32 +199,17 @@ gallery.addEventListener('keydown', (e) => {
 });
 
 let screenTapStartX;
-let screenTapStartY;
-let screenTap = 0;
 let screenTapEnd;
-let imgPositionX = 0;
-let imgPositionY = 0;
-let currentPositionX;
-let currentPositionY;
-let imgClampX;
-let imgClampY;
-let positionCheckX;
-let positionCheckY;
-let imgMovementX;
-let imgMovementY;
+let multiTouch = false;
 
 lightboxImg.addEventListener('touchstart', (e) => {
-    // the position of the initial tap on the screen for both x and y axis
-    screenTapStartX = e.touches[0].clientX;
-    screenTapStartY = e.touches[0].clientY;
-
-    // checks if the image is zoomed, and adds the drag class once at the start of touch
-    if(lightboxImg.classList.contains('zoom')) {
-        // calculates the width / height of the image x the zoom amount - the image width to which it then gets divided by two
-        imgClampX = ((lightboxImg.offsetWidth * zoomAmount - lightboxImg.offsetWidth) / 2);
-        imgClampY = ((lightboxImg.offsetHeight * zoomAmount - lightboxImg.offsetHeight) / 2);
-        lightboxImg.classList.add('drag');
+    // checks if the number of fingers on the screen is greater than one, to which it then updates the variable accordingly
+    if(e.touches.length > 1) {
+        multiTouch = true;
     };
+
+    // the position of the initial tap on the screen on the X-axis
+    screenTapStartX = e.touches[0].clientX;
 
     /*
         added passive : true to try and get better touch performance by allowing for smoother scrolling,
@@ -287,149 +217,47 @@ lightboxImg.addEventListener('touchstart', (e) => {
     */
 }, { passive: true });
 
-let animationScheduled = false;
-let animationFrameID;
-
-lightboxImg.addEventListener('touchmove', (e) => {
-    if(!lightboxImg.classList.contains('zoom')) {
-        return;
-    };
-
-    // gets the position of where the screen was tapped for both x and y axis
-    currentPositionX = e.touches[0].clientX;
-    currentPositionY = e.touches[0].clientY;
-
-    // checks if an animation is scheduled
-    if(!animationScheduled) {
-        animationFrameID = window.requestAnimationFrame(() => {
-
-            // calculates and stores the value of x and y's current position, minus where the screen was initially tapped
-            imgMovementX = currentPositionX - screenTapStartX;
-            imgMovementY = currentPositionY - screenTapStartY;
-
-            // stores the value of the last image position plus how much it's moved on the X-Axis
-            positionCheckX = imgPositionX + imgMovementX;
-            // stores the value of the last image position plus how much it's moved on the Y-Axis
-            positionCheckY = imgPositionY + imgMovementY;
-
-            /*
-                checks if the saved image position is greater or less than the image clamp,
-                and if so makes it equal to the value of the clamp on both the X and Y axis
-            */
-            if(positionCheckX > imgClampX) {
-                positionCheckX = imgClampX;
-            } else if (positionCheckX < -imgClampX) {
-                positionCheckX = -imgClampX;
-            };
-
-            if(positionCheckY > imgClampY) {
-                positionCheckY = imgClampY;
-            } else if (positionCheckY < -imgClampY) {
-                positionCheckY = -imgClampY;
-            };
-
-            // moves the position of the image on both axis and adjusts the zoom amount accordingly
-            lightboxImg.style.transform = `translate(${positionCheckX}px, ${positionCheckY}px) scale(${zoomAmount})`;
-            
-            animationScheduled = false;
-        });
-        animationScheduled = true;
-    };
-}, { passive: true });
-
 lightboxImg.addEventListener('touchend', (e) => {
-    // cancels the requested animation frame on touchend
-    cancelAnimationFrame(animationFrameID);
-
-    // sets the schedule animation back to false
-    animationScheduled = false;
-
-    // removes the drag class to allow the image to transition while it's zoomed
-    lightboxImg.classList.remove('drag');
-
-    // calculates and stores the value of how far the image travelled from the position of 0 on the x and y axis
-    imgPositionX = imgPositionX + (e.changedTouches[0].clientX - screenTapStartX);
-    imgPositionY = imgPositionY + (e.changedTouches[0].clientY - screenTapStartY);
-
-    /*
-        checks if the saved image position is greater or less than the image clamp,
-        and if so makes it equal to the value of the clamp on both the X and Y axis
-    */
-    if(imgPositionX > imgClampX) {
-        imgPositionX = imgClampX;
-    } else if (imgPositionX < -imgClampX) {
-        imgPositionX = -imgClampX;
-    };
-
-    if(imgPositionY > imgClampY) {
-        imgPositionY = imgClampY;
-    } else if (imgPositionY < -imgClampY) {
-        imgPositionY = -imgClampY;
-    };
-
-    // stores the value of the current time (milliseconds) in order to calculate the difference in between taps
-    let currentTapTime = performance.now();
-
-    /*
-        checks if there's been 300 or less ms between taps,
-        prevents default behaviour in order to fix an issue with the dblclick listener also toggling zoom,
-        since touch end gets read first it then caused the toggle to happen twice which cancelled each other out,
-        toggles zoom and sets the screen tap back to zero
-    */ 
-    if(currentTapTime - screenTap <= 300) {
-        e.preventDefault();
-        lightboxImg.classList.toggle('zoom');
-        screenTap = 0;
-    } else {
-        screenTap = currentTapTime;
-    };
-
-    clearTimeout(btnTimer);
-
-    if(lightboxImg.classList.contains('zoom')) {
-        // moves the position of the image on both axis and adjusts the zoom amount accordingly
-        lightboxImg.style.transform = `translate(${imgPositionX}px, ${imgPositionY}px) scale(${zoomAmount})`;
-        previousBtn.classList.remove('active');
-        nextBtn.classList.remove('active');
+    // checks if there are any fingers on the screen and returns early
+    if(e.touches.length > 0) {
         return;
-    } else {
-        // sets the transform to an empty string to clear it and resets the position back to 0
-        lightboxImg.style.transform = '';
-        imgPositionX = 0;
-        imgPositionY = 0;
-
-        // else it only shows appropriate ones from the function that was called after a 300ms delay
-        btnTimer = setTimeout(() => {
-            lightboxBtns();
-        }, 300);
     };
 
-    // if the image does not contain zoom class, then it'll run the code to swipe through images
-    if(!lightboxImg.classList.contains('zoom')) {
-        // the position of where the finger lifted off the screen
-        screenTapEnd = e.changedTouches[0].clientX;
+    /*
+        checks if there's more than one finger on screen with multiTouch being true or if the image has been zoomed in,
+        with a rounded out scale of 1.01 to which it then changes the variable to false and returns early
+    */
+    if(window.visualViewport.scale > 1.01 || multiTouch) {
+        multiTouch = false;
+        return;
+    };
 
-        // checks if the swipe moved at least 100px to the left
-        if(screenTapEnd - screenTapStartX <= -100) {
-            if(currentImg === galleryImgArray.length - 1) {
-                return;
-            };
+    // the position of the where the tap ended on the X-axis
+    screenTapEnd = e.changedTouches[0].clientX;
 
-            currentImg++;
-
-            setLightboxImg();
-            preloadAdjacentImgs();
-        }
-        // checks if the swipe moved at least 100px to the right
-        else if(screenTapEnd - screenTapStartX >= 100) {
-            if(currentImg === 0) {
-                return;
-            };
-
-            currentImg--;
-
-            setLightboxImg();
-            preloadAdjacentImgs();
+    // checks if the swipe moved at least 100px to the left
+    if(screenTapEnd - screenTapStartX <= -100) {
+        if(currentImg === galleryImgArray.length - 1) {
+            imgBounce(-15);
+            return;
         };
+
+        currentImg++;
+
+        setLightboxImg();
+        preloadAdjacentImgs();
+    };
+
+    // checks if the swipe moved at least 100px to the right
+    if(screenTapEnd - screenTapStartX >= 100) {
+        if(currentImg === 0) {
+            imgBounce(15);
+            return;
+        };
+
+        currentImg--;
+
+        setLightboxImg();
+        preloadAdjacentImgs();
     };
 });
