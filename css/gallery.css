@@ -262,7 +262,6 @@ nav.hamburger-menu-open .hamburger-menu .bars::after {
     transform: translate(-50%, -50%);
     width: 65vw;
     height: 85vh;
-    touch-action: none;
     pointer-events: none;
     z-index: 3;
 }
@@ -284,13 +283,6 @@ nav.hamburger-menu-open .hamburger-menu .bars::after {
 }
 .lightbox > img.active {
     display: block;
-    will-change: transform;
-}
-.lightbox > img.zoom {
-    transform: scale(1.5);
-}
-.lightbox > img.drag {
-    transition: none;
 }
 .lightbox .btn {
     position: absolute;
@@ -326,18 +318,12 @@ nav.hamburger-menu-open .hamburger-menu .bars::after {
     width: 100%;
     height: 100%;
     background: var(--clr-blk);
-    touch-action: none;
     z-index: 2;
 }
 .overlay.active {
     opacity: 1;
     pointer-events: auto;
     transition: opacity 150ms ease;
-}
-@media (hover: hover) {
-    .lightbox > img.zoom {
-        transform: scale(1.25);
-    }
 }
 @media (hover: none) {
     .lightbox .btn {
