@@ -5,7 +5,6 @@ const overlay = document.querySelector('.overlay');
 const lightboxImg = document.querySelector('.lightbox img');
 const previousBtn = document.querySelector('.previous');
 const nextBtn = document.querySelector('.next');
-const sizes="(max-width: 1145px) calc(100vw - 1.5rem), 65vw";
 let imgBounceBack;
 
 // adds a bounce back animation to the first and last images in the lightbox
@@ -87,13 +86,13 @@ function lightboxBtns() {
 // preloads the adjacent photos within the lightbox
 function preloadAdjacentImgs() {
     if(currentImg > 0) {
-        preloadPreviousImg.sizes = sizes;
+        preloadPreviousImg.sizes = lightboxImg.sizes;
         preloadPreviousImg.srcset = galleryImgArray[currentImg - 1].srcset;
         preloadPreviousImg.src = galleryImgArray[currentImg - 1].src;
     };
 
     if(currentImg < galleryImgArray.length - 1) {
-        preloadNextImg.sizes = sizes;
+        preloadNextImg.sizes = lightboxImg.sizes;
         preloadNextImg.srcset = galleryImgArray[currentImg + 1].srcset;
         preloadNextImg.src = galleryImgArray[currentImg + 1].src;
     };
