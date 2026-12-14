@@ -163,8 +163,8 @@ window.addEventListener('keydown', (e) => {
             */
             if(!e.repeat) {
                 imgBounce(15);
-                return;
             };
+            return;
         };
 
         currentImg--;
@@ -181,8 +181,8 @@ window.addEventListener('keydown', (e) => {
             */
             if(!e.repeat) {
                 imgBounce(-15);
-                return;
             };
+            return;
         };
 
         currentImg++;
